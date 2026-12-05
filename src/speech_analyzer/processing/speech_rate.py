@@ -1,3 +1,5 @@
+"""Functions for calculating speech and articulation rates."""
+
 import re
 
 
@@ -6,8 +8,17 @@ def extract_speech_rate(
     duration_seconds: float,
     pause_seconds: float,
 ) -> dict[str, float | int | None]:
-    """Calculate speech rate and articulation rate in words per minute."""
+    """Calculate speech and articulation rates in words per minute.
 
+    Args:
+        transcript: Text transcription of the audio.
+        duration_seconds: Total audio duration in seconds.
+        pause_seconds: Total duration of detected pauses in seconds.
+
+    Returns:
+        A dictionary containing the word count, speech rate, and articulation
+        rate. Rate values are None if they cannot be calculated.
+    """
     words = re.findall(r"\b[\w'-]+\b", transcript, flags=re.UNICODE)
     word_count = len(words)
 

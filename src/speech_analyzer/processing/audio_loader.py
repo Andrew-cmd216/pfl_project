@@ -1,3 +1,5 @@
+"""Utilities for loading and validating WAV audio files."""
+
 from io import BytesIO
 
 import numpy as np
@@ -14,13 +16,45 @@ from speech_analyzer.processing.constants import (
 from speech_analyzer.processing.models import AudioData
 
 
+def _validate_audio_info(audio_info: sf._SoundFileInfo) -> None:
+    """Validate WAV audio metadata.
+
+    Args:
+        audio_info: Metadata returned by soundfile.info().
+
+    Raises:
+        ValueError: If the audio format, encoding, channels, sample rate,
+            or duration is not supported.
+    """
+    if audio_info.format != "WAV":
+        raise ValueError("Only WAV files are supported.")
+
+    if audio_info.subtype not in SUPPORTED_SUBTYPES:
+        raise ValueError("Unsupported audio encoding.")
+
+    if audio_info.channels not in (1, 2):
+        raise ValueError("Only mono and stereo audio are supported.")
+
+    if not MIN_SAMPLE_RATE <= audio_info.samplerate <= MAX_SAMPLE_RATE:
+        raise ValueError("Sample rate must be between 16 kHz and 48 kHz.")
+
+    if not MIN_DURATION <= audio_info.duration <= MAX_DURATION:
+        raise ValueError("Audio duration must be between 0.5 and 120 seconds.")
+
+
 def load_audio(file_bytes: bytes) -> AudioData:
-    """
-    Load and validate a WAV audio file.
+    """Load and validate a WAV audio file.
 
-    Returns audio samples and basic metadata.
-    """
+    Args:
+        file_bytes: Contents of the WAV file as bytes.
 
+    Returns:
+        AudioData containing audio samples and basic metadata.
+
+    Raises:
+        ValueError: If the file is empty, exceeds the size limit, has an
+            unsupported format, contains invalid samples, or cannot be read.
+    """
     if not file_bytes:
         raise ValueError("Audio file is empty.")
 
@@ -29,23 +63,7 @@ def load_audio(file_bytes: bytes) -> AudioData:
 
     try:
         audio_info = sf.info(BytesIO(file_bytes))
-
-        if audio_info.format != "WAV":
-            raise ValueError("Only WAV files are supported.")
-
-        if audio_info.subtype not in SUPPORTED_SUBTYPES:
-            raise ValueError("Unsupported audio encoding.")
-
-        if audio_info.channels not in (1, 2):
-            raise ValueError("Only mono and stereo audio are supported.")
-
-        if not MIN_SAMPLE_RATE <= audio_info.samplerate <= MAX_SAMPLE_RATE:
-            raise ValueError("Sample rate must be between 16 kHz and 48 kHz.")
-
-        duration = audio_info.duration
-
-        if not MIN_DURATION <= duration <= MAX_DURATION:
-            raise ValueError("Audio duration must be between 0.5 and 120 seconds.")
+        _validate_audio_info(audio_info)
 
         samples, sample_rate = sf.read(
             BytesIO(file_bytes),
@@ -66,6 +84,6 @@ def load_audio(file_bytes: bytes) -> AudioData:
         samples=samples,
         sample_rate=sample_rate,
         channels=audio_info.channels,
-        duration=duration,
+        duration=audio_info.duration,
         subtype=audio_info.subtype,
     )
