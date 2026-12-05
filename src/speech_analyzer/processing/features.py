@@ -10,6 +10,15 @@ from speech_analyzer.processing.preprocessing import convert_to_mono
 
 @dataclass
 class AudioFeatures:
+    """Basic amplitude and silence measurements extracted from audio.
+
+    Attributes:
+        duration_seconds: Duration of the audio in seconds.
+        rms: Root mean square amplitude of the audio signal.
+        pause_count: Number of detected pauses.
+        pause_seconds: Total duration of detected pauses in seconds.
+    """
+
     duration_seconds: float
     rms: float
     pause_count: int
