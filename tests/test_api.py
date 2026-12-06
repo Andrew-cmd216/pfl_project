@@ -36,30 +36,36 @@ def test_analyze_wav(tone_frames, silence_frames, rms, pause_count, pause_second
     result = response.json()
 
     # Basic audio features
-    assert result["duration_seconds"] == pytest.approx((tone_frames + silence_frames) / 16_000)
-    assert result["rms"] == pytest.approx(rms)
-    assert result["pause_count"] == pause_count
-    assert result["pause_seconds"] == pytest.approx(pause_seconds)
+    assert result["audio"]["duration_seconds"] == pytest.approx(
+        (tone_frames + silence_frames) / 16_000
+    )
+    assert result["signal"]["rms"] == pytest.approx(rms)
+    assert result["signal"]["pause_count"] == pause_count
+    assert result["signal"]["pause_seconds"] == pytest.approx(pause_seconds)
 
     # MFCC features
+    mfcc = result["spectral"]["mfcc"]
+
     for key in ("mfcc_1_mean", "mfcc_2_mean", "mfcc_3_mean"):
-        assert key in result
-        assert isinstance(result[key], (int, float))
+        assert key in mfcc
+        assert isinstance(mfcc[key], (int, float))
 
     # Prosodic features
-    for key in (
-        "f0_mean",
-        "f0_median",
-        "f0_std",
-        "f1_mean",
-        "f2_mean",
-    ):
-        assert key in result
+    pitch = result["prosody"]["pitch"]
+
+    for key in ("f0_mean", "f0_median", "f0_std"):
+        assert key in pitch
+
+    # Formant features
+    formants = result["prosody"]["formants"]
+
+    for key in ("f1_mean", "f2_mean"):
+        assert key in formants
 
     # Speech rate without transcript
-    assert result["word_count"] is None
-    assert result["speech_rate_wpm"] is None
-    assert result["articulation_rate_wpm"] is None
+    assert result["speech"]["word_count"] is None
+    assert result["speech"]["speech_rate_wpm"] is None
+    assert result["speech"]["articulation_rate_wpm"] is None
 
 
 def test_analyze_invalid_wav():
@@ -91,3 +97,26 @@ def test_health():
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_analyze_wav_with_transcript():
+    """Test speech rate calculation when a transcript is provided."""
+    samples = np.full(16_000, 0.5)
+    buffer = BytesIO()
+    sf.write(buffer, samples, 16_000, format="WAV", subtype="PCM_16")
+
+    transcript = "Hello world"
+
+    response = client.post(
+        "/analyze",
+        files={"file": ("sample.wav", buffer.getvalue())},
+        data={"transcript": transcript},
+    )
+
+    assert response.status_code == 200
+
+    speech = response.json()["speech"]
+
+    assert speech["word_count"] == 2
+    assert speech["speech_rate_wpm"] == pytest.approx(120.0)
+    assert speech["articulation_rate_wpm"] is not None
