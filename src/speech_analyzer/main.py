@@ -6,6 +6,7 @@ from fastapi import FastAPI, Form, HTTPException, UploadFile
 
 from speech_analyzer.processing.analysis import analyze_audio
 from speech_analyzer.processing.constants import MAX_FILE_SIZE
+from speech_analyzer.processing.schemas import AudioAnalysisResult
 
 logger = logging.getLogger("uvicorn.error").getChild(__name__)
 
@@ -39,12 +40,27 @@ async def ping() -> dict[str, str]:
     return {"message": "pong"}
 
 
-@app.post("/analyze", tags=["Analysis"])
+@app.post(
+    "/analyze",
+    tags=["Analysis"],
+    response_model=AudioAnalysisResult,
+)
 def analyze(
     file: UploadFile,
     transcript: str | None = Form(default=None),
-) -> dict:
-    """Analyze an uploaded WAV file."""
+) -> AudioAnalysisResult:
+    """Analyze an uploaded WAV file.
+
+    Args:
+        file: Uploaded WAV audio file.
+        transcript: Optional reference transcript.
+
+    Returns:
+        Structured audio analysis result.
+
+    Raises:
+        HTTPException: If the file is too large, invalid, or analysis fails.
+    """
     data = file.file.read(MAX_FILE_SIZE + 1)
 
     if len(data) > MAX_FILE_SIZE:
