@@ -1,3 +1,5 @@
+"""Audio preprocessing utilities for channel conversion and resampling."""
+
 from math import gcd
 
 import numpy as np
@@ -8,10 +10,18 @@ from speech_analyzer.processing.models import AudioData, ProcessedAudio
 
 
 def convert_to_mono(samples: np.ndarray) -> np.ndarray:
-    """
-    Convert a mono or stereo signal to mono.
-    """
+    """Convert mono or stereo audio samples to mono.
 
+    Args:
+        samples: Two-dimensional array of audio samples.
+
+    Returns:
+        One-dimensional array containing mono audio samples.
+
+    Raises:
+        ValueError: If the input is not a two-dimensional array or has an
+            unsupported number of channels.
+    """
     if samples.ndim != 2:
         raise ValueError("Audio samples must be a 2D array.")
 
@@ -29,10 +39,19 @@ def resample_audio(
     original_sample_rate: int,
     target_sample_rate: int = TARGET_SAMPLE_RATE,
 ) -> np.ndarray:
-    """
-    Change the sample rate of an audio signal.
-    """
+    """Resample an audio signal to the target sampling rate.
 
+    Args:
+        samples: One-dimensional array of audio samples.
+        original_sample_rate: Original sampling rate in Hz.
+        target_sample_rate: Desired sampling rate in Hz.
+
+    Returns:
+        Resampled audio signal as a NumPy array.
+
+    Raises:
+        ValueError: If either sampling rate is not positive.
+    """
     if original_sample_rate <= 0 or target_sample_rate <= 0:
         raise ValueError("Sample rates must be positive.")
 
@@ -51,10 +70,15 @@ def preprocess_audio(
     audio: AudioData,
     target_sample_rate: int = TARGET_SAMPLE_RATE,
 ) -> ProcessedAudio:
-    """
-    Convert audio to mono and resample it.
-    """
+    """Convert audio to mono and resample it.
 
+    Args:
+        audio: Audio data loaded from the input file.
+        target_sample_rate: Desired sampling rate in Hz.
+
+    Returns:
+        Processed audio containing mono samples at the target sampling rate.
+    """
     mono_samples = convert_to_mono(audio.samples)
 
     processed_samples = resample_audio(
