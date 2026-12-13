@@ -59,7 +59,7 @@ def analyze(
         Structured audio analysis result.
 
     Raises:
-        HTTPException: If the file is too large, invalid, or analysis fails.
+        HTTPException: If the file is too large or contains invalid audio.
     """
     data = file.file.read(MAX_FILE_SIZE + 1)
 
@@ -71,12 +71,9 @@ def analyze(
         result = analyze_audio(data, transcript)
     except ValueError as error:
         logger.warning("Rejected invalid WAV upload: %s", error)
-        raise HTTPException(status_code=422, detail=str(error)) from error
-    except Exception as error:
-        logger.exception("Audio analysis failed")
         raise HTTPException(
-            status_code=500,
-            detail="Unable to analyze audio.",
+            status_code=422,
+            detail=str(error),
         ) from error
 
     logger.info("WAV analysis completed")
