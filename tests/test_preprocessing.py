@@ -1,3 +1,5 @@
+"""Tests for audio preprocessing functions."""
+
 import numpy as np
 
 from speech_analyzer.processing.audio_loader import AudioData
@@ -9,6 +11,7 @@ from speech_analyzer.processing.preprocessing import (
 
 
 def test_convert_mono():
+    """Test conversion of stereo audio samples to mono."""
     samples = np.array(
         [
             [0.2, 0.4],
@@ -26,6 +29,7 @@ def test_convert_mono():
 
 
 def test_mono_signal_remains_unchanged():
+    """Test that mono audio samples are preserved during conversion."""
     samples = np.array(
         [[0.2], [0.4], [0.6]],
         dtype=np.float32,
@@ -37,6 +41,7 @@ def test_mono_signal_remains_unchanged():
 
 
 def test_resample_audio():
+    """Test resampling an audio signal to a different sampling rate."""
     samples = np.zeros(16_000, dtype=np.float32)
 
     result = resample_audio(
@@ -49,6 +54,7 @@ def test_resample_audio():
 
 
 def test_preprocess_audio():
+    """Test conversion to mono and resampling in the preprocessing pipeline."""
     audio = AudioData(
         samples=np.zeros((16_000, 2), dtype=np.float32),
         sample_rate=16_000,

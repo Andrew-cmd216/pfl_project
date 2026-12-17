@@ -1,3 +1,5 @@
+"""Tests for WAV audio loading and validation."""
+
 import io
 
 import numpy as np
@@ -7,6 +9,11 @@ from speech_analyzer.processing.audio_loader import load_audio
 
 
 def create_test_wav() -> bytes:
+    """Create a valid WAV file for testing.
+
+    Returns:
+        WAV file contents as bytes.
+    """
     sample_rate = 16_000
 
     samples = np.zeros(sample_rate, dtype=np.float32)
@@ -25,6 +32,7 @@ def create_test_wav() -> bytes:
 
 
 def test_load_audio():
+    """Test loading a valid WAV file."""
     audio_bytes = create_test_wav()
 
     audio = load_audio(audio_bytes)
@@ -37,6 +45,7 @@ def test_load_audio():
 
 
 def test_empty_file():
+    """Test that an empty audio file raises a validation error."""
     try:
         load_audio(b"")
     except ValueError as error:
